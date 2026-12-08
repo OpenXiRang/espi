@@ -1,0 +1,61 @@
+name: espi
+version: 0.1.0
+spec: '0.3'
+kind: ip
+lang: bsv
+identity:
+  slug: espi-xirang-bsv
+  display_name: eSPI 4-Channel Host Interface
+  summary: Enhanced SPI host interface supporting Peripheral, Virtual Wire, OOB FIFO, Flash proxy, CRC-8, and optional LPC POST port 80h.
+  category: connectivity
+  subcategories:
+  - espi
+  - lpc
+  ip_family: espi
+  integration_profile:
+  - apb4-slave
+  maturity: simulated
+contract:
+  version: 1
+  ctrl:
+    shape: flat
+    aw: 8
+    dw: 32
+  irq:
+  - name: irq
+    kind: level
+params:
+  fifoDepth:
+    type: int
+    default: 16
+    range: [8, 32]
+features:
+  lpc:
+    type: bool
+    default: true
+    desc: Enable legacy LPC port 80h POST code capture
+test:
+  unused:
+  - oob_tx_wr
+  - oob_tx_wr_val
+  - lpc_wdata_wr
+  - lpc_wdata_wr_val
+  - clr_wr
+  - clr_wr_val
+  extra:
+  - fifoDepth: 8
+    lpc: false
+  - fifoDepth: 32
+    lpc: true
+emit:
+- kind: bsv
+  package: Espi
+  module: mkEspi
+  config_type: EspiCfg
+  interface: EspiIfc
+  ctrl: regs
+- kind: verilog-flat
+  bus: apb4
+deps:
+  hwcore: ^0.1
+  amba: ^0.1
