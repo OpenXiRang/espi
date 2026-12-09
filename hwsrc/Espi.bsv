@@ -4,6 +4,7 @@ import Vector::*;
 import ConfigReg::*;
 import RegIf::*;
 import EspiRegs::*;
+import EspiProto::*;
 
 typedef struct {
   Bool lpc;
@@ -13,17 +14,6 @@ interface EspiIfc#(numeric type aw, numeric type dw, numeric type fifoDepth);
   interface RegIf#(aw, dw) regs;
   (* always_ready *) method Bool irq;
 endinterface
-
-function Bit#(8) crc8AtmWord(Bit#(8) crc, Bit#(32) w);
-  Bit#(8) c = crc;
-  for (Integer b = 0; b < 4; b = b + 1) begin
-    Bit#(8) x = w[(b * 8 + 7) : (b * 8)];
-    c = c ^ x;
-    for (Integer k = 0; k < 8; k = k + 1)
-      c = (c[7] == 1'b1) ? ((c << 1) ^ 8'h07) : (c << 1);
-  end
-  return c;
-endfunction
 
 module mkEspi#(EspiCfg cfg)(EspiIfc#(aw, dw, fifoDepth))
     provisos (Mul#(TDiv#(dw, 8), 8, dw), Add#(_a, 8, aw), Add#(_w0, 32, dw));
@@ -78,7 +68,7 @@ module mkEspi#(EspiCfg cfg)(EspiIfc#(aw, dw, fifoDepth))
         alertR <= True;
       end else if (lpcP[0]) begin
         lpcP[0] <= False;
-        if (cfg.lpc && (r.ctrl[4] == 1'b1) && (r.lpc_addr[15:0] == 16'h0080)) begin
+        if (espiIsPostHit(cfg.lpc, r.ctrl[4], r.lpc_addr)) begin
           postR  <= zeroExtend(lpcV[0]);
           alertR <= True;
         end

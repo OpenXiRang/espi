@@ -1,0 +1,18 @@
+package EspiProto(
+  crc8AtmWord,
+  espiIsPostHit
+) where
+
+import qualified Vector
+import Gf2
+
+espiCrc8Model :: CrcModel 8
+espiCrc8Model = CrcModel { poly = 0x07; seed = 0x00; refin = False; refout = False; xorout = 0x00 }
+
+crc8AtmWord :: Bit 8 -> Bit 32 -> Bit 8
+crc8AtmWord crc w =
+  let bytes :: Vector.Vector 4 (Bit 8) = unpack w
+  in crcBytes espiCrc8Model crc bytes
+
+espiIsPostHit :: Bool -> Bit 1 -> Bit 32 -> Bool
+espiIsPostHit lpcEn ctrl4 addr = lpcEn && ctrl4 == 1 && addr[15:0] == 0x0080
